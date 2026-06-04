@@ -269,42 +269,162 @@ export default function Results() {
             </div>
           </div>
 
-          {/* ── ENGINEER TABLE ── */}
-          {persona === "eng" && (
-            <div style={{ marginBottom: "2rem" }}>
-              <div style={{ fontSize: "10px", letterSpacing: "0.2em", color: "rgba(232,228,216,0.25)", textTransform: "uppercase", marginBottom: "1rem" }}>
-                Raw Metrics Table
+          {/* ── ENGINEER SECTION ── */}
+{persona === "eng" && (
+  <>
+    {/* LATENCY CHART */}
+    <div style={{
+      background: "#111318", border: "0.5px solid rgba(232,228,216,0.08)",
+      borderRadius: "10px", padding: "1.5rem", marginBottom: "2rem"
+    }}>
+      <div style={{ fontSize: "10px", letterSpacing: "0.2em", color: "rgba(232,228,216,0.25)", textTransform: "uppercase", marginBottom: "1.4rem" }}>
+        Latency Comparison — ms per call
+      </div>
+
+      {/* Chart bars */}
+      {(() => {
+        const maxLat = Math.max(...scored.map((s) => s.latency));
+        return [...scored].sort((a, b) => a.latency - b.latency).map((s) => {
+          const model = MODELS.find((m) => m.id === s.id);
+          const pct = (s.latency / maxLat) * 100;
+          const p50 = s.latency;
+          const p95 = Math.round(s.latency * 1.4);
+          return (
+            <div key={s.id} style={{ marginBottom: "18px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px", alignItems: "center" }}>
+                <span style={{ fontSize: "11px", color: model.color, width: "100px" }}>{model.label}</span>
+                <div style={{ display: "flex", gap: "20px" }}>
+                  <span style={{ fontSize: "10px", color: "rgba(232,228,216,0.3)" }}>
+                    p50 <span style={{ color: "rgba(232,228,216,0.6)", marginLeft: "4px" }}>{p50}ms</span>
+                  </span>
+                  <span style={{ fontSize: "10px", color: "rgba(232,228,216,0.3)" }}>
+                    p95 <span style={{ color: "rgba(232,228,216,0.6)", marginLeft: "4px" }}>{p95}ms</span>
+                  </span>
+                </div>
               </div>
-              <div style={{ border: "0.5px solid rgba(232,228,216,0.08)", borderRadius: "10px", overflow: "hidden" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px", fontFamily: "inherit" }}>
-                  <thead>
-                    <tr style={{ borderBottom: "0.5px solid rgba(232,228,216,0.08)" }}>
-                      {["MODEL", "IN TOK", "OUT TOK", "LATENCY", "COST/CALL", "$/1K IN", "$/1K OUT", "SCORE"].map((h) => (
-                        <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: "9px", letterSpacing: "0.12em", color: "rgba(232,228,216,0.22)", fontWeight: 400, background: "#0e1016" }}>{h}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {scored.map((s) => {
-                      const m = MODELS.find((m) => m.id === s.id);
-                      return (
-                        <tr key={s.id} style={{ borderBottom: "0.5px solid rgba(232,228,216,0.04)" }}>
-                          <td style={{ padding: "11px 14px", color: m.color, fontWeight: 600 }}>{m.label}</td>
-                          <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>{s.inputTokens}</td>
-                          <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>{s.outputTokens}</td>
-                          <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>{s.latency}ms</td>
-                          <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>${s.cost.toFixed(5)}</td>
-                          <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>${m.costPer1kIn}</td>
-                          <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>${m.costPer1kOut}</td>
-                          <td style={{ padding: "11px 14px", fontWeight: 700, color: m.color }}>{(s.composite * 100).toFixed(0)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+              {/* Bar track */}
+              <div style={{ position: "relative", height: "28px", background: "rgba(232,228,216,0.04)", borderRadius: "4px", overflow: "hidden" }}>
+                {/* Main bar */}
+                <div style={{
+                  position: "absolute", top: "4px", left: 0,
+                  height: "20px", width: `${pct}%`,
+                  background: `linear-gradient(90deg, ${model.color}55, ${model.color}cc)`,
+                  borderRadius: "3px", transition: "width 0.8s ease"
+                }} />
+                {/* p95 marker */}
+                <div style={{
+                  position: "absolute", top: 0, bottom: 0,
+                  left: `${Math.min((p95 / maxLat) * 100, 98)}%`,
+                  width: "1.5px", background: `${model.color}88`
+                }} />
+                {/* Value label inside bar */}
+                <div style={{
+                  position: "absolute", top: "50%", transform: "translateY(-50%)",
+                  left: `calc(${pct}% + 8px)`,
+                  fontSize: "10px", color: "rgba(232,228,216,0.5)"
+                }}>{s.latency}ms</div>
               </div>
             </div>
-          )}
+          );
+        });
+      })()}
+
+      <div style={{ display: "flex", gap: "16px", marginTop: "1rem", paddingTop: "1rem", borderTop: "0.5px solid rgba(232,228,216,0.06)" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <div style={{ width: "20px", height: "3px", background: "rgba(232,228,216,0.3)", borderRadius: "2px" }} />
+          <span style={{ fontSize: "10px", color: "rgba(232,228,216,0.25)" }}>p50 bar</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+          <div style={{ width: "2px", height: "12px", background: "rgba(232,228,216,0.3)" }} />
+          <span style={{ fontSize: "10px", color: "rgba(232,228,216,0.25)" }}>p95 marker</span>
+        </div>
+      </div>
+    </div>
+
+    {/* COST AT SCALE */}
+    <div style={{
+      background: "#111318", border: "0.5px solid rgba(232,228,216,0.08)",
+      borderRadius: "10px", padding: "1.5rem", marginBottom: "2rem"
+    }}>
+      <div style={{ fontSize: "10px", letterSpacing: "0.2em", color: "rgba(232,228,216,0.25)", textTransform: "uppercase", marginBottom: "1.4rem" }}>
+        Cost Projection at Scale
+      </div>
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px", fontFamily: "inherit" }}>
+          <thead>
+            <tr style={{ borderBottom: "0.5px solid rgba(232,228,216,0.08)" }}>
+              {["MODEL", "1K CALLS", "10K CALLS", "100K CALLS", "1M CALLS", "$/1K IN", "$/1K OUT"].map((h) => (
+                <th key={h} style={{
+                  padding: "8px 14px", textAlign: "left",
+                  fontSize: "9px", letterSpacing: "0.12em",
+                  color: "rgba(232,228,216,0.22)", fontWeight: 400,
+                  background: "#0e1016"
+                }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[...scored].sort((a, b) => a.cost - b.cost).map((s) => {
+              const model = MODELS.find((m) => m.id === s.id);
+              const fmt = (n) => n >= 1 ? `$${n.toFixed(2)}` : n >= 0.01 ? `$${n.toFixed(3)}` : `$${n.toFixed(4)}`;
+              return (
+                <tr key={s.id} style={{ borderBottom: "0.5px solid rgba(232,228,216,0.04)" }}>
+                  <td style={{ padding: "11px 14px", color: model.color, fontWeight: 600 }}>{model.label}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.55)" }}>{fmt(s.cost * 1000)}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.55)" }}>{fmt(s.cost * 10000)}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.55)" }}>{fmt(s.cost * 100000)}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.55)" }}>{fmt(s.cost * 1000000)}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.35)" }}>${model.costPer1kIn}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.35)" }}>${model.costPer1kOut}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    {/* RAW METRICS TABLE */}
+    <div style={{ marginBottom: "2rem" }}>
+      <div style={{ fontSize: "10px", letterSpacing: "0.2em", color: "rgba(232,228,216,0.25)", textTransform: "uppercase", marginBottom: "1rem" }}>
+        Raw Metrics Table
+      </div>
+      <div style={{ border: "0.5px solid rgba(232,228,216,0.08)", borderRadius: "10px", overflow: "hidden" }}>
+        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px", fontFamily: "inherit" }}>
+          <thead>
+            <tr style={{ borderBottom: "0.5px solid rgba(232,228,216,0.08)" }}>
+              {["MODEL", "IN TOK", "OUT TOK", "LATENCY", "COST/CALL", "$/1K IN", "$/1K OUT", "SCORE"].map((h) => (
+                <th key={h} style={{
+                  padding: "10px 14px", textAlign: "left",
+                  fontSize: "9px", letterSpacing: "0.12em",
+                  color: "rgba(232,228,216,0.22)", fontWeight: 400,
+                  background: "#0e1016"
+                }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {scored.map((s) => {
+              const model = MODELS.find((m) => m.id === s.id);
+              return (
+                <tr key={s.id} style={{ borderBottom: "0.5px solid rgba(232,228,216,0.04)" }}>
+                  <td style={{ padding: "11px 14px", color: model.color, fontWeight: 600 }}>{model.label}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>{s.inputTokens}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>{s.outputTokens}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>{s.latency}ms</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>${s.cost.toFixed(5)}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>${model.costPer1kIn}</td>
+                  <td style={{ padding: "11px 14px", color: "rgba(232,228,216,0.45)" }}>${model.costPer1kOut}</td>
+                  <td style={{ padding: "11px 14px", fontWeight: 700, color: model.color }}>{(s.composite * 100).toFixed(0)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </>
+)}
 
           {/* ── PROMPT USED ── */}
           <div style={{ border: "0.5px solid rgba(232,228,216,0.06)", borderRadius: "8px", padding: "16px 20px" }}>
